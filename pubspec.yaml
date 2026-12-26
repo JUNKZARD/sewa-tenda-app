@@ -1,0 +1,26 @@
+name: event_rental_app
+description: "EventRent - aplikasi penyewaan tenda dan kursi acara."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.3.2
+  go_router: ^17.5.0
+  sqflite: ^2.4.2+1
+  path: ^1.9.1
+  fl_chart: ^1.3.2
+  intl: ^0.20.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.4.0+3
+
+flutter:
+  uses-material-design: true
