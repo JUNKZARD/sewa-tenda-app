@@ -20,31 +20,67 @@ Booking ditolak jika ada satu tanggal dalam rentang sewa yang stoknya tidak cuku
 Sewa 3 hari atau lebih mendapat diskon 10%.
 Deposit 20% dari total, dibulatkan ke atas ke kelipatan Rp1.000.
 Barang rusak atau hilang didenda sebesar harga ganti per barang.
-Teknologi
-Flutter (Android)
-SQLite (sqflite)
-Cara menjalankan
+## Teknologi
 
-## Siapkan Flutter SDK serta emulator atau HP Android.
+- Flutter 3.41.9 stable (Dart 3.11.5), target Android
+- Riverpod (`flutter_riverpod`), `go_router`
+- SQLite lokal (`sqflite`), `path`
+- `fl_chart`, `intl`
+- `flutter_test`, `sqflite_common_ffi` (dev, untuk test SQLite nyata)
 
-bash
+## Cara menjalankan
+
+Siapkan Flutter SDK serta emulator atau HP Android.
+
+```bash
 git clone <url-repo>
 cd sewa-tenda-app
 flutter pub get
 flutter run
-Pengujian
-bash
+```
+
+## Pengujian
+
+```bash
+dart format lib test
 flutter analyze
 flutter test
-Struktur folder
+```
+
+## Struktur folder
+
+```text
 lib/
-  core/       database, tema, format
-  models/     model data
-  logic/      perhitungan biaya dan stok
-  data/       repository
-  features/   layar per modul
+  main.dart, app.dart
+  core/
+    database/   AppDatabase + databaseProvider
+    router/     go_router + AppRoutes + shell/placeholder
+    theme/      AppTheme Material 3
+    widgets/    common loading/empty/error widgets
+  shared/
+    models/     model bersama (fromMap/toMap)
+  features/
+    inventory/  Pandu
+    customers/  Pandu
+    bookings/   Diktu
+    returns/    Dekrisna
+    reports/    Dekrisna
 test/
-docs/         PRD dan rencana sprint
+  shared/models/
+  core/database/
+  features/
+docs/
+  PRD_Team_Guide_EventRent.md
+  DATABASE_CONTRACT.md
+  MODULE_CONTRACT_BOOKING.md
+  MODULE_CONTRACT_RETURNS_REPORTS.md
+```
+
+Pedoman kerja dan ownership file: lihat `AGENTS.md`.
+
+## Status fondasi (Phase 1)
+
+Fondasi project, database SQLite versi 1 (7 tabel), model bersama, Riverpod database provider, router dasar, theme, dan test database/model sudah tersedia. Implementasi modul Booking, Returns, Reports, Inventory, dan Customers dikerjakan pada fase berikutnya sesuai pembagian tugas.
 
  Tim PONG
 Nama	(NIM)	Tanggung jawab
