@@ -143,7 +143,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('stock-adjust-save-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('15'), findsOneWidget);
+    expect(find.text('15'), findsWidgets);
     expect(find.text('+5'), findsOneWidget);
     expect(find.text('Restock'), findsNWidgets(2));
 

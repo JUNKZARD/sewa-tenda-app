@@ -10,7 +10,7 @@ Owner file/schema: **Pandu**. Anggota lain tidak boleh membuat database, schema,
 - **Implementasi:** `AppDatabase` di `lib/core/database/app_database.dart`.
 - **Versi schema aktif:** `1` (`AppDatabase.databaseVersion`).
 - **Foreign key:** aktif di setiap open melalui `PRAGMA foreign_keys = ON` pada `onConfigure`.
-- **Mode delete:** `ON DELETE RESTRICT` dan `ON UPDATE RESTRICT` untuk menjaga integritas data historis (gunakan arsip/soft archive, bukan hapus fisik).
+- **Mode delete:** `ON DELETE RESTRICT` dan `ON UPDATE RESTRICT` untuk menjaga integritas data historis (gunakan arsip/soft archive, bukan hapus fisik). **Pengecualian revisi UAS:** booking berstatus `cancelled` boleh dihapus permanen oleh admin melalui `BookingService.deleteCancelledBooking` dengan menghapus `booking_items` lalu `bookings` dalam satu transaksi; status lain dan data historis tetap tidak dihapus fisik.
 - **Enum/status:** disimpan sebagai `TEXT` string eksplisit, bukan index.
 - **Uang:** `INTEGER` rupiah, bukan `double`.
 - **Tanggal date-only:** `TEXT` format `YYYY-MM-DD`.
@@ -273,6 +273,7 @@ Booking tidak pernah mengurangi `rental_items.total_stock`. Stok hanya berkurang
 
 1. **Buat booking:** cek seluruh item dan seluruh tanggal, hitung harga, lalu simpan `bookings` + `booking_items` dalam satu transaction.
 2. **Batalkan booking:** ubah status `booked -> cancelled` dalam transaksi.
+   **Hapus booking cancelled (revisi UAS):** verifikasi status `cancelled`, hapus `booking_items` lalu `bookings` dalam transaksi.
 3. **Return:** re-check status `ongoing` dan belum ada return, insert `return_records` + `return_items`, kurangi `total_stock` untuk damaged/lost, insert `stock_movements` negatif, update booking menjadi `returned` + `actual_return_date`, semua dalam satu transaksi.
 4. **Penyesuaian inventaris:** update `total_stock` + insert `stock_movements` dalam satu transaksi.
 

@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/app_dates.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_state_widgets.dart';
 import '../../../shared/models/customer.dart';
+import '../../bookings/providers/booking_providers.dart';
+import '../../bookings/screens/booking_detail_screen.dart';
+import '../../bookings/widgets/booking_status_badge.dart';
+import '../../dashboard/providers/dashboard_providers.dart';
 import '../providers/customer_providers.dart';
 import '../services/customer_service.dart';
 import 'customer_form_screen.dart';
@@ -23,6 +29,8 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
   void _invalidate() {
     ref.invalidate(customerListProvider);
     ref.invalidate(customerItemProvider(widget.customerId));
+    ref.invalidate(dashboardStatsProvider);
+    ref.invalidate(dashboardRecentBookingsProvider);
   }
 
   void _showMessage(String message) {
@@ -193,6 +201,10 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
             ],
           ],
         ),
+        const SizedBox(height: 20),
+        Text('Riwayat Penyewaan', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        _CustomerBookingHistory(customerId: widget.customerId),
         const SizedBox(height: 16),
         Text(
           'Pelanggan tidak dihapus permanen. Data historis booking yang '
@@ -202,6 +214,79 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _CustomerBookingHistory extends ConsumerWidget {
+  const _CustomerBookingHistory({required this.customerId});
+
+  final int customerId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final bookingsAsync = ref.watch(customerBookingsProvider(customerId));
+    return bookingsAsync.when(
+      loading: () => const AppLoadingView(message: 'Memuat riwayat sewa...'),
+      error: (error, _) => AppErrorView(
+        message: 'Gagal memuat riwayat sewa: $error',
+        onRetry: () => ref.invalidate(customerBookingsProvider(customerId)),
+      ),
+      data: (bookings) {
+        if (bookings.isEmpty) {
+          return Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Pelanggan ini belum memiliki riwayat penyewaan.',
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          );
+        }
+        return Column(
+          children: [
+            for (final booking in bookings)
+              Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(14),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          booking.bookingCode,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      BookingStatusBadge(status: booking.status, compact: true),
+                    ],
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      '${formatDateIdFromIso(booking.startDate)} – '
+                      '${formatDateIdFromIso(booking.endDate)} '
+                      '(${booking.durationDays} hari)\n'
+                      'Total ${formatRupiah(booking.rentalTotal)}',
+                    ),
+                  ),
+                  isThreeLine: true,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          BookingDetailScreen(bookingId: booking.id!),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

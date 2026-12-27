@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/models/customer.dart';
+import '../../dashboard/providers/dashboard_providers.dart';
 import '../providers/customer_providers.dart';
 import '../services/customer_service.dart';
 
@@ -85,6 +86,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
         }
         ref.invalidate(customerListProvider);
         ref.invalidate(customerItemProvider(customerId));
+        ref.invalidate(dashboardStatsProvider);
+        ref.invalidate(dashboardRecentBookingsProvider);
       } else {
         await service.createCustomer(
           name: _nameController.text,
@@ -96,6 +99,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
           return;
         }
         ref.invalidate(customerListProvider);
+        ref.invalidate(dashboardStatsProvider);
+        ref.invalidate(dashboardRecentBookingsProvider);
       }
 
       if (!mounted) {

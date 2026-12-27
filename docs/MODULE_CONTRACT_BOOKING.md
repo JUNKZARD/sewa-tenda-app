@@ -149,6 +149,9 @@ Future<Map<String, int>> getAvailabilityForRange(
 Future<Booking> markAsOngoing(int bookingId);
 
 Future<Booking> cancelBooking(int bookingId);
+
+/// Revisi UAS: admin dapat menghapus permanen booking berstatus cancelled.
+Future<void> deleteCancelledBooking(int bookingId);
 ```
 
 Error validasi/status/not found: lempar `BookingValidationException` (class di `lib/features/bookings/services/booking_service.dart` atau file service terkait) dengan `message` berbahasa Indonesia yang jelas. Tidak boleh menelan error dengan catch kosong.
@@ -200,6 +203,13 @@ available = total_stock - reserved_quantity
 - `ongoing` wajib diselesaikan lewat return, bukan cancel.
 - `cancelled`, `rejected`, `returned`, atau transisi kedua → `BookingValidationException`.
 - Reservasi otomatis lepas karena status `cancelled` tidak dihitung dalam availability.
+
+### `deleteCancelledBooking(bookingId)` (revisi UAS)
+
+- Hanya booking berstatus `cancelled` yang boleh dihapus permanen oleh admin.
+- Hapus `booking_items` lalu `bookings` dalam satu transaksi (memenuhi FK `ON DELETE RESTRICT`).
+- Status lain (`booked`, `ongoing`, `returned`, `rejected`), booking yang memiliki `return_records`, atau booking yang direferensikan `stock_movements` → `BookingValidationException`.
+- Tidak mengubah stok karena booking `cancelled` tidak menahan reservasi.
 
 ### Status
 

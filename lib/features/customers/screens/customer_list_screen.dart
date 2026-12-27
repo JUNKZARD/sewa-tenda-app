@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/app_state_widgets.dart';
+import '../../dashboard/providers/dashboard_providers.dart';
 import '../providers/customer_providers.dart';
 import '../widgets/customer_card.dart';
 import 'customer_detail_screen.dart';
@@ -39,6 +40,8 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
     );
     if (saved == true && mounted) {
       ref.invalidate(customerListProvider);
+      ref.invalidate(dashboardStatsProvider);
+      ref.invalidate(dashboardRecentBookingsProvider);
     }
   }
 
@@ -50,6 +53,8 @@ class _CustomerListScreenState extends ConsumerState<CustomerListScreen> {
     );
     if (mounted) {
       ref.invalidate(customerListProvider);
+      ref.invalidate(dashboardStatsProvider);
+      ref.invalidate(dashboardRecentBookingsProvider);
     }
   }
 

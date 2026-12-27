@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/models/rental_item.dart';
+import '../../dashboard/providers/dashboard_providers.dart';
 import '../providers/inventory_providers.dart';
 import '../services/inventory_service.dart';
 
@@ -101,6 +102,8 @@ class _InventoryFormScreenState extends ConsumerState<InventoryFormScreen> {
   void _invalidateInventory(int? itemId) {
     ref.invalidate(inventoryListProvider);
     ref.invalidate(inventoryCategoriesProvider);
+    ref.invalidate(dashboardStatsProvider);
+    ref.invalidate(dashboardRecentBookingsProvider);
     if (itemId != null) {
       ref.invalidate(inventoryItemProvider(itemId));
       ref.invalidate(stockMovementsProvider(itemId));

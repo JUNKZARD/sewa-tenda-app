@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/app_state_widgets.dart';
+import '../../dashboard/providers/dashboard_providers.dart';
 import '../providers/inventory_providers.dart';
 import '../widgets/inventory_item_card.dart';
 import 'inventory_detail_screen.dart';
@@ -41,6 +42,8 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
     if (saved == true && mounted) {
       ref.invalidate(inventoryListProvider);
       ref.invalidate(inventoryCategoriesProvider);
+      ref.invalidate(dashboardStatsProvider);
+      ref.invalidate(dashboardRecentBookingsProvider);
     }
   }
 
@@ -53,6 +56,8 @@ class _InventoryListScreenState extends ConsumerState<InventoryListScreen> {
     if (mounted) {
       ref.invalidate(inventoryListProvider);
       ref.invalidate(inventoryCategoriesProvider);
+      ref.invalidate(dashboardStatsProvider);
+      ref.invalidate(dashboardRecentBookingsProvider);
     }
   }
 

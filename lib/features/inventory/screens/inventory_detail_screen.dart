@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/app_dates.dart';
 import '../../../core/widgets/app_state_widgets.dart';
 import '../../../shared/models/rental_item.dart';
 import '../../../shared/models/stock_movement.dart';
+import '../../bookings/providers/booking_providers.dart';
+import '../../dashboard/providers/dashboard_providers.dart';
 import '../providers/inventory_providers.dart';
 import '../services/inventory_service.dart';
 import '../widgets/formatting.dart';
@@ -28,6 +31,9 @@ class _InventoryDetailScreenState extends ConsumerState<InventoryDetailScreen> {
     ref.invalidate(inventoryCategoriesProvider);
     ref.invalidate(inventoryItemProvider(widget.itemId));
     ref.invalidate(stockMovementsProvider(widget.itemId));
+    ref.invalidate(bookingAvailabilityProvider);
+    ref.invalidate(dashboardStatsProvider);
+    ref.invalidate(dashboardRecentBookingsProvider);
   }
 
   void _showMessage(String message) {
@@ -283,6 +289,8 @@ class _InventoryDetailScreenState extends ConsumerState<InventoryDetailScreen> {
             ],
           ],
         ),
+        const SizedBox(height: 16),
+        _StockAvailabilityCard(itemId: item.id!, totalStock: item.totalStock),
         const SizedBox(height: 24),
         Text('Riwayat Pergerakan Stok', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
@@ -313,6 +321,161 @@ class _InventoryDetailScreenState extends ConsumerState<InventoryDetailScreen> {
               ],
             );
           },
+        ),
+      ],
+    );
+  }
+}
+
+class _StockAvailabilityCard extends ConsumerStatefulWidget {
+  const _StockAvailabilityCard({
+    required this.itemId,
+    required this.totalStock,
+  });
+
+  final int itemId;
+  final int totalStock;
+
+  @override
+  ConsumerState<_StockAvailabilityCard> createState() =>
+      _StockAvailabilityCardState();
+}
+
+class _StockAvailabilityCardState
+    extends ConsumerState<_StockAvailabilityCard> {
+  late DateTime _selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _selectedDate = DateTime(now.year, now.month, now.day);
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 5, 12, 31),
+      helpText: 'Pilih Tanggal Cek Stok',
+    );
+    if (picked != null) {
+      setState(() {
+        _selectedDate = picked;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final availabilityAsync = ref.watch(
+      bookingAvailabilityProvider((itemId: widget.itemId, date: _selectedDate)),
+    );
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.event_available_outlined,
+                  color: theme.colorScheme.secondary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ketersediaan Stok per Tanggal',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const ValueKey('inventory-availability-date'),
+              onPressed: _pickDate,
+              icon: const Icon(Icons.calendar_today_outlined, size: 18),
+              label: Text(formatDateIdShort(_selectedDate)),
+            ),
+            const SizedBox(height: 12),
+            availabilityAsync.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (error, _) => Text(
+                'Gagal memeriksa ketersediaan: $error',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+              data: (available) {
+                final reserved = widget.totalStock - available;
+                return Row(
+                  children: [
+                    Expanded(
+                      child: _AvailabilityValue(
+                        label: 'Stok Total',
+                        value: '${widget.totalStock}',
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    Expanded(
+                      child: _AvailabilityValue(
+                        label: 'Disewa',
+                        value: '${reserved < 0 ? 0 : reserved}',
+                        color: theme.colorScheme.tertiary,
+                      ),
+                    ),
+                    Expanded(
+                      child: _AvailabilityValue(
+                        label: 'Tersedia',
+                        value: '$available',
+                        color: theme.colorScheme.primary,
+                        valueKey: const ValueKey('inventory-available-stock'),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AvailabilityValue extends StatelessWidget {
+  const _AvailabilityValue({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.valueKey,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+  final Key? valueKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          key: valueKey,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ],
     );
