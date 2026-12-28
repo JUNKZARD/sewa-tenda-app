@@ -114,8 +114,6 @@ Salin APK ke HP Android, izinkan instalasi dari sumber tidak dikenal, lalu pasan
 
 # Panduan pengujian
 
-Naskah lengkap demo video beserta pembagian peran Pandu, Diktu, dan Krisna tersedia di [`docs/NASKAH_DEMO_VIDEO.md`](docs/NASKAH_DEMO_VIDEO.md) dan versi PDF siap bagikan di [`docs/Naskah_Demo_Video_Sewa_Tenda_App.pdf`](docs/Naskah_Demo_Video_Sewa_Tenda_App.pdf).
-
 Pengujian dapat dilakukan dengan dua cara: pengujian otomatis melalui terminal dan pengujian manual langsung di HP Android.
 
 ## A. Pengujian otomatis
