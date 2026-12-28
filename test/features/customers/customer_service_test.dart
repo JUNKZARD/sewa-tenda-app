@@ -179,8 +179,51 @@ void main() {
           service.archiveCustomer(999),
           throwsA(isA<CustomerValidationException>()),
         );
+        await expectLater(
+          service.deleteCustomer(999),
+          throwsA(isA<CustomerValidationException>()),
+        );
       },
     );
+
+    test('deleteCustomer menghapus pelanggan tanpa riwayat booking', () async {
+      final created = await service.createCustomer(
+        name: 'Citra Lestari',
+        phone: '082222222222',
+        address: 'Ubud',
+      );
+      await service.archiveCustomer(created.id!);
+
+      await service.deleteCustomer(created.id!);
+
+      expect(await service.getCustomerById(created.id!), isNull);
+      final db = await appDatabase.database;
+      expect(await db.query('customers'), isEmpty);
+    });
+
+    test('deleteCustomer menolak pelanggan yang memiliki booking', () async {
+      final customer = await service.createCustomer(
+        name: 'Nadia Putri',
+        phone: '081234567890',
+        address: 'Denpasar',
+      );
+      final db = await appDatabase.database;
+      await db.insert('bookings', bookingMap(customer.id!));
+
+      await expectLater(
+        service.deleteCustomer(customer.id!),
+        throwsA(
+          isA<CustomerValidationException>().having(
+            (error) => error.message,
+            'message',
+            contains('riwayat booking'),
+          ),
+        ),
+      );
+
+      expect(await service.getCustomerById(customer.id!), isNotNull);
+      expect(await db.query('bookings'), hasLength(1));
+    });
   });
 
   group('CustomerService validasi', () {

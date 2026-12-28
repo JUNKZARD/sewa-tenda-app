@@ -53,6 +53,60 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
     }
   }
 
+  Future<void> _deleteCustomer(Customer customer) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus pelanggan?'),
+        content: Text(
+          'Pelanggan "${customer.name}" akan dihapus permanen. Tindakan ini '
+          'tidak dapat dikembalikan. Pelanggan yang memiliki riwayat booking '
+          'tidak dapat dihapus dan harus diarsipkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const ValueKey('customer-delete-confirm-button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus Permanen'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _isProcessing = true;
+    });
+    try {
+      await ref.read(customerServiceProvider).deleteCustomer(customer.id!);
+      if (!mounted) {
+        return;
+      }
+      _invalidate();
+      _showMessage('Pelanggan berhasil dihapus.');
+      Navigator.of(context).pop();
+    } on CustomerValidationException catch (error) {
+      _showMessage(error.message);
+    } catch (error) {
+      _showMessage('Gagal menghapus pelanggan: $error');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isProcessing = false;
+        });
+      }
+    }
+  }
+
   Future<void> _archiveCustomer(Customer customer) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -201,14 +255,27 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
             ],
           ],
         ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const ValueKey('customer-delete-button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: theme.colorScheme.error,
+            ),
+            onPressed: _isProcessing ? null : () => _deleteCustomer(customer),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Hapus Pelanggan'),
+          ),
+        ),
         const SizedBox(height: 20),
         Text('Riwayat Penyewaan', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         _CustomerBookingHistory(customerId: widget.customerId),
         const SizedBox(height: 16),
         Text(
-          'Pelanggan tidak dihapus permanen. Data historis booking yang '
-          'menggunakan pelanggan ini tetap aman.',
+          'Pelanggan dengan riwayat booking tidak dihapus permanen. Data '
+          'historis booking yang menggunakan pelanggan ini tetap aman.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

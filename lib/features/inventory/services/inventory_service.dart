@@ -210,6 +210,66 @@ class InventoryService {
     return updated;
   }
 
+  /// Menghapus permanen barang beserta riwayat pergerakan stoknya.
+  ///
+  /// Barang yang pernah digunakan pada booking harus diarsipkan agar snapshot
+  /// dan riwayat booking tetap utuh. Seluruh operasi berjalan dalam satu
+  /// transaksi agar foreign key `ON DELETE RESTRICT` tetap terpenuhi.
+  Future<void> deleteRentalItem(int id) async {
+    return _database.transaction((txn) async {
+      final rows = await txn.query(
+        'rental_items',
+        columns: <String>['id'],
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+        limit: 1,
+      );
+      if (rows.isEmpty) {
+        throw const InventoryValidationException('Barang tidak ditemukan.');
+      }
+
+      final bookingItemRows = await txn.query(
+        'booking_items',
+        columns: <String>['id'],
+        where: 'rental_item_id = ?',
+        whereArgs: <Object?>[id],
+        limit: 1,
+      );
+      if (bookingItemRows.isNotEmpty) {
+        throw const InventoryValidationException(
+          'Barang tidak dapat dihapus permanen karena memiliki riwayat '
+          'booking. Gunakan Arsipkan agar riwayat tetap tersimpan.',
+        );
+      }
+
+      final referencedMovementRows = await txn.query(
+        'stock_movements',
+        columns: <String>['id'],
+        where: 'rental_item_id = ? AND reference_booking_id IS NOT NULL',
+        whereArgs: <Object?>[id],
+        limit: 1,
+      );
+      if (referencedMovementRows.isNotEmpty) {
+        throw const InventoryValidationException(
+          'Barang tidak dapat dihapus permanen karena direferensikan oleh '
+          'pengembalian booking. Gunakan Arsipkan agar riwayat tetap '
+          'tersimpan.',
+        );
+      }
+
+      await txn.delete(
+        'stock_movements',
+        where: 'rental_item_id = ?',
+        whereArgs: <Object?>[id],
+      );
+      await txn.delete(
+        'rental_items',
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+    });
+  }
+
   Future<RentalItem> adjustStock({
     required int itemId,
     required int quantityDelta,

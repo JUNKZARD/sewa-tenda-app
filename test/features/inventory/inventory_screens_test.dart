@@ -7,6 +7,7 @@ import 'package:event_rental_app/features/inventory/providers/inventory_provider
 import 'package:event_rental_app/features/inventory/screens/inventory_list_screen.dart';
 import 'package:event_rental_app/features/inventory/services/inventory_service.dart';
 import 'package:event_rental_app/shared/models/rental_item.dart';
+import 'package:event_rental_app/shared/models/stock_movement.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,6 +167,43 @@ void main() {
     expect(stored.single.name, 'Tenda Garuda');
     expect(stored.single.totalStock, 15);
     expect(stored.single.isActive, isFalse);
+  });
+
+  testWidgets('menghapus permanen barang tanpa riwayat booking', (
+    tester,
+  ) async {
+    useLargeSurface(tester);
+    final service = InventoryService(appDatabase);
+    final created = await service.createRentalItem(
+      name: 'Meja Lipat',
+      category: 'Meja',
+      totalStock: 12,
+      dailyRentPrice: 15000,
+      replacementPrice: 150000,
+    );
+    await service.adjustStock(
+      itemId: created.id!,
+      quantityDelta: 3,
+      movementType: StockMovementType.restock,
+      notes: 'Tambah stok',
+    );
+
+    await tester.pumpWidget(buildApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Meja Lipat'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('inventory-delete-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus barang?'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('inventory-delete-confirm-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum ada barang'), findsOneWidget);
+    expect(await service.getRentalItems(), isEmpty);
+    expect(await service.getStockMovements(created.id!), isEmpty);
   });
 
   testWidgets('mencari dan memfilter daftar inventaris', (tester) async {

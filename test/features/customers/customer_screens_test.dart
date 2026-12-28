@@ -147,6 +147,34 @@ void main() {
     expect(stored.single.isActive, isFalse);
   });
 
+  testWidgets('menghapus permanen pelanggan tanpa riwayat booking', (
+    tester,
+  ) async {
+    useLargeSurface(tester);
+    final service = CustomerService(appDatabase);
+    await service.createCustomer(
+      name: 'Citra Lestari',
+      phone: '082222222222',
+      address: 'Ubud',
+    );
+
+    await tester.pumpWidget(buildApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Citra Lestari'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('customer-delete-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus pelanggan?'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('customer-delete-confirm-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum ada pelanggan'), findsOneWidget);
+    expect(await service.getCustomers(), isEmpty);
+  });
+
   testWidgets('mencari dan memfilter daftar pelanggan', (tester) async {
     useLargeSurface(tester);
     final service = CustomerService(appDatabase);

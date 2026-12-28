@@ -23,8 +23,12 @@ Alur uji singkat
 ----------------
 1. Dashboard menampilkan ringkasan statistik.
 2. Inventaris: tambah barang, mis. "Kursi Plastik" stok 300, harga sewa
-   Rp5.000/hari, harga ganti Rp35.000.
+   Rp5.000/hari, harga ganti Rp35.000. Pada detail barang tersedia
+   "Hapus Barang" untuk menghapus permanen barang yang belum punya
+   riwayat booking; barang yang sudah dipakai booking harus diarsipkan.
 3. Pelanggan: tambah pelanggan melalui tombol ikon orang di AppBar/drawer.
+   Pada detail pelanggan tersedia "Hapus Pelanggan" untuk pelanggan tanpa
+   riwayat booking; pelanggan yang sudah punya booking harus diarsipkan.
 4. Booking: buat booking 100 kursi tanggal 10-11 (2 hari) -> total
    Rp1.000.000, deposit Rp200.000. Jumlah barang dapat diubah dengan
    tombol +/- atau diketik langsung (misalnya 300).

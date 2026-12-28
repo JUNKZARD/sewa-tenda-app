@@ -172,6 +172,103 @@ void main() {
         throwsA(isA<InventoryValidationException>()),
       );
     });
+
+    test(
+      'deleteRentalItem menghapus barang dan riwayat stok tanpa booking',
+      () async {
+        final created = await service.createRentalItem(
+          name: 'Meja Demo',
+          category: 'Meja',
+          totalStock: 10,
+          dailyRentPrice: 15000,
+          replacementPrice: 150000,
+        );
+        await service.adjustStock(
+          itemId: created.id!,
+          quantityDelta: 5,
+          movementType: StockMovementType.restock,
+          notes: 'Tambah stok',
+        );
+        await service.archiveRentalItem(created.id!);
+
+        await service.deleteRentalItem(created.id!);
+
+        expect(await service.getRentalItemById(created.id!), isNull);
+        expect(await service.getStockMovements(created.id!), isEmpty);
+        final db = await appDatabase.database;
+        expect(await db.query('rental_items'), isEmpty);
+        expect(await db.query('stock_movements'), isEmpty);
+      },
+    );
+
+    test(
+      'deleteRentalItem menolak barang yang pernah dipakai pada booking',
+      () async {
+        final created = await service.createRentalItem(
+          name: 'Kursi Demo',
+          category: 'Kursi',
+          totalStock: 10,
+          dailyRentPrice: 5000,
+          replacementPrice: 35000,
+        );
+        final db = await appDatabase.database;
+        final now = DateTime.utc(2026, 3, 1, 8).toIso8601String();
+        final customerId = await db.insert('customers', <String, Object?>{
+          'name': 'Nadia Putri',
+          'phone': '081234567890',
+          'is_active': 1,
+          'created_at': now,
+          'updated_at': now,
+        });
+        final bookingId = await db.insert('bookings', <String, Object?>{
+          'booking_code': 'BKG-20260310-001',
+          'customer_id': customerId,
+          'start_date': '2026-03-10',
+          'end_date': '2026-03-11',
+          'duration_days': 2,
+          'rental_subtotal': 100000,
+          'discount_percent': 0,
+          'discount_amount': 0,
+          'rental_total': 100000,
+          'deposit_amount': 20000,
+          'status': 'booked',
+          'created_at': now,
+          'updated_at': now,
+        });
+        await db.insert('booking_items', <String, Object?>{
+          'booking_id': bookingId,
+          'rental_item_id': created.id,
+          'item_name_snapshot': created.name,
+          'daily_rent_price_snapshot': created.dailyRentPrice,
+          'replacement_price_snapshot': created.replacementPrice,
+          'quantity': 1,
+          'line_subtotal': 10000,
+        });
+
+        await expectLater(
+          service.deleteRentalItem(created.id!),
+          throwsA(
+            isA<InventoryValidationException>().having(
+              (error) => error.message,
+              'message',
+              contains('riwayat booking'),
+            ),
+          ),
+        );
+
+        expect(await service.getRentalItemById(created.id!), isNotNull);
+        expect(await service.getStockMovements(created.id!), hasLength(1));
+        expect(await db.query('booking_items'), hasLength(1));
+        expect(await db.query('bookings'), hasLength(1));
+      },
+    );
+
+    test('deleteRentalItem menolak id yang tidak ditemukan', () async {
+      await expectLater(
+        service.deleteRentalItem(999),
+        throwsA(isA<InventoryValidationException>()),
+      );
+    });
   });
 
   group('InventoryService validasi', () {

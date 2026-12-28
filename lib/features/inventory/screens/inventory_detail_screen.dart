@@ -94,6 +94,61 @@ class _InventoryDetailScreenState extends ConsumerState<InventoryDetailScreen> {
     }
   }
 
+  Future<void> _deleteItem(RentalItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus barang?'),
+        content: Text(
+          'Barang "${item.name}" akan dihapus permanen beserta riwayat '
+          'pergerakan stoknya. Tindakan ini tidak dapat dikembalikan. Barang '
+          'yang pernah dipakai pada booking tidak dapat dihapus dan harus '
+          'diarsipkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const ValueKey('inventory-delete-confirm-button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Hapus Permanen'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    setState(() {
+      _isProcessing = true;
+    });
+    try {
+      await ref.read(inventoryServiceProvider).deleteRentalItem(item.id!);
+      if (!mounted) {
+        return;
+      }
+      _invalidate();
+      _showMessage('Barang berhasil dihapus.');
+      Navigator.of(context).pop();
+    } on InventoryValidationException catch (error) {
+      _showMessage(error.message);
+    } catch (error) {
+      _showMessage('Gagal menghapus barang: $error');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isProcessing = false;
+        });
+      }
+    }
+  }
+
   Future<void> _archiveItem(RentalItem item) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -288,6 +343,19 @@ class _InventoryDetailScreenState extends ConsumerState<InventoryDetailScreen> {
               ),
             ],
           ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const ValueKey('inventory-delete-button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: theme.colorScheme.error,
+            ),
+            onPressed: _isProcessing ? null : () => _deleteItem(item),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Hapus Barang'),
+          ),
         ),
         const SizedBox(height: 16),
         _StockAvailabilityCard(itemId: item.id!, totalStock: item.totalStock),

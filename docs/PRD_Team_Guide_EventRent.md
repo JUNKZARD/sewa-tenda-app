@@ -108,6 +108,7 @@ Fitur:
 - Edit nama, harga sewa, harga ganti, dan deskripsi/kategori jika digunakan.
 - Tambah stok melalui pencatatan penambahan stok.
 - Arsipkan barang agar tidak dipilih untuk booking baru.
+- Hapus permanen barang yang belum pernah dipakai pada booking beserta riwayat pergerakan stoknya.
 - Cari dan filter barang.
 - Tampilkan stok tersedia berdasarkan tanggal yang dipilih.
 
@@ -116,7 +117,7 @@ Validasi:
 - Nama wajib diisi.
 - Stok berupa bilangan bulat dan tidak boleh negatif.
 - Harga sewa dan harga ganti berupa integer rupiah dan tidak boleh negatif.
-- Barang yang telah dipakai pada booking historis tidak dihapus permanen.
+- Barang yang telah dipakai pada booking historis tidak dihapus permanen (gunakan arsip).
 - Perubahan stok harus tercatat di `stock_movements`.
 
 ### Modul 2 — Booking sewa
@@ -572,7 +573,7 @@ Validasi jumlah total terhadap booking item dilakukan oleh service karena meliba
 
 Tambahkan index yang diperlukan pada `bookings.status`, `bookings.start_date`, `bookings.end_date`, `booking_items.rental_item_id`, `customers.phone`, dan `stock_movements.rental_item_id`.
 
-Aktifkan foreign key SQLite. Gunakan `RESTRICT`/soft archive untuk entitas historis agar booking lama tidak rusak ketika barang atau pelanggan diarsipkan.
+Aktifkan foreign key SQLite. Gunakan `RESTRICT`/soft archive untuk entitas historis agar booking lama tidak rusak ketika barang atau pelanggan diarsipkan. Barang tanpa riwayat booking boleh dihapus permanen beserta `stock_movements`-nya; pelanggan tanpa booking boleh dihapus permanen; keduanya wajib ditolak jika sudah direferensikan booking.
 
 ## 2. Model bersama yang dimiliki Pandu
 
@@ -1218,6 +1219,7 @@ Jangan mengubah booking, returns, reports, shared models, database schema, route
 
 INVENTORY:
 Implementasikan create/list/detail/update/archive rental item.
+Implementasikan delete permanen rental item yang belum pernah dipakai pada booking (hapus stock_movements terkait lalu rental_items dalam satu transaksi); item yang memiliki booking historis ditolak dan harus diarsipkan.
 Implementasikan penambahan stok dan koreksi stok melalui transaksi database.
 Setiap penyesuaian stok harus membuat stock_movements dengan quantity_delta yang benar.
 Jangan mengubah stok langsung dari widget.
@@ -1225,11 +1227,11 @@ Tampilkan total stock dan available stock untuk tanggal terpilih. Available stoc
 
 CUSTOMER:
 Implementasikan create/list/detail/update/archive customer.
+Implementasikan delete permanen customer yang belum memiliki riwayat booking; customer yang memiliki booking tidak boleh dihapus fisik dan harus diarsipkan.
 Validasi nama dan nomor telepon sesuai PRD.
-Customer yang memiliki booking tidak boleh dihapus fisik.
 
 UI:
-Material 3, bahasa Indonesia, form validation, loading/empty/error state, konfirmasi archive.
+Material 3, bahasa Indonesia, form validation, loading/empty/error state, konfirmasi archive dan delete.
 Gunakan Riverpod providers dan services.
 Jangan gunakan dummy data sebagai sumber utama.
 
@@ -1239,6 +1241,7 @@ TEST:
 - Stock adjustment dan stock movement atomik.
 - CRUD customer.
 - Archive tidak menghapus booking historis.
+- Delete permanen barang/pelanggan tanpa riwayat booking; delete ditolak jika sudah direferensikan booking.
 - Persistence setelah database close/reopen.
 
 Jalankan format, analyze, test. Laporkan file yang dibuat/diubah dan hasil aktual.
@@ -1553,6 +1556,8 @@ Test berikut menjadi acceptance criteria. Anggota harus menambahkan test pada mo
 | INV-05 | Restock 20 unit | total_stock +20 dan movement +20 |
 | INV-06 | Arsip barang yang punya riwayat booking | Data historis tetap ada |
 | INV-07 | Update nama/harga barang | Snapshot booking lama tidak berubah |
+| INV-08 | Hapus permanen barang tanpa riwayat booking | Barang dan movement terkait terhapus |
+| INV-09 | Hapus permanen barang yang punya riwayat booking | Ditolak, data historis tetap ada |
 
 ## 2. Customer tests — Pandu
 
@@ -1562,6 +1567,8 @@ Test berikut menjadi acceptance criteria. Anggota harus menambahkan test pada mo
 | CUS-02 | Nama kosong | Ditolak |
 | CUS-03 | Update pelanggan | Data berubah |
 | CUS-04 | Arsip pelanggan yang punya booking | Booking lama tetap utuh |
+| CUS-05 | Hapus permanen pelanggan tanpa riwayat booking | Pelanggan terhapus |
+| CUS-06 | Hapus permanen pelanggan yang punya booking | Ditolak, booking lama tetap utuh |
 
 ## 3. Booking & pricing tests — Diktu
 

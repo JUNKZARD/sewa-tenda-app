@@ -19,8 +19,8 @@ Alur penggunaan aplikasi:
 ### Penjelasan modul
 
 - **Dashboard:** menampilkan ringkasan jumlah jenis barang aktif, total unit stok, pelanggan aktif, jumlah booking per status, pendapatan bulan berjalan, aksi cepat, dan daftar booking terbaru.
-- **Inventaris:** tambah/ubah barang, penyesuaian stok (restock/koreksi), riwayat pergerakan stok, arsip barang (tidak dihapus permanen), serta cek ketersediaan stok per tanggal.
-- **Pelanggan:** tambah/ubah pelanggan, pencarian/filter, arsip pelanggan, dan riwayat penyewaan pelanggan.
+- **Inventaris:** tambah/ubah barang, penyesuaian stok (restock/koreksi), riwayat pergerakan stok, arsip barang, hapus permanen barang yang belum memiliki riwayat booking, serta cek ketersediaan stok per tanggal.
+- **Pelanggan:** tambah/ubah pelanggan, pencarian/filter, arsip pelanggan, hapus permanen pelanggan yang belum memiliki riwayat booking, dan riwayat penyewaan pelanggan.
 - **Booking:** membuat booking multi-item, mengecek stok per tanggal secara inklusif, menghitung diskon dan deposit otomatis, memulai sewa (`booked` → `ongoing`), membatalkan booking (`booked` → `cancelled`), dan menghapus permanen booking yang sudah dibatalkan.
 - **Pengembalian:** memproses pengembalian final satu kali per booking, mencatat barang baik/rusak/hilang, menghitung denda, mengurangi stok, mencatat pergerakan stok negatif, dan memberi peringatan jika stok berkurang memengaruhi booking mendatang.
 - **Laporan:** ringkasan pendapatan sewa dan denda, filter periode (hari ini, 7 hari, 30 hari, bulan ini, atau kustom), grafik harian/bulanan, dan daftar barang terlaris berdasarkan total kuantitas yang dikembalikan.
@@ -71,9 +71,9 @@ booked -> rejected (hasil pengecekan stok saat booking dibuat)
 ## Fitur
 
 - [x] Dashboard ringkasan statistik, aksi cepat, dan booking terbaru
-- [x] Inventaris barang: nama, kategori, stok total, harga sewa per hari, harga ganti, penyesuaian stok, riwayat pergerakan stok, dan arsip
+- [x] Inventaris barang: nama, kategori, stok total, harga sewa per hari, harga ganti, penyesuaian stok, riwayat pergerakan stok, arsip, dan hapus permanen barang tanpa riwayat booking
 - [x] Ketersediaan stok per tanggal pada detail barang
-- [x] Pelanggan: tambah, ubah, arsip, pencarian/filter, dan riwayat penyewaan
+- [x] Pelanggan: tambah, ubah, arsip, hapus permanen pelanggan tanpa riwayat booking, pencarian/filter, dan riwayat penyewaan
 - [x] Booking dengan pengecekan stok per tanggal untuk setiap barang
 - [x] Hitung diskon dan deposit otomatis
 - [x] Jumlah barang booking dapat diubah dengan tombol +/- atau diketik langsung
@@ -114,6 +114,8 @@ Salin APK ke HP Android, izinkan instalasi dari sumber tidak dikenal, lalu pasan
 
 # Panduan pengujian
 
+Naskah lengkap demo video beserta pembagian peran Pandu, Diktu, dan Krisna tersedia di [`docs/NASKAH_DEMO_VIDEO.md`](docs/NASKAH_DEMO_VIDEO.md) dan versi PDF siap bagikan di [`docs/Naskah_Demo_Video_Sewa_Tenda_App.pdf`](docs/Naskah_Demo_Video_Sewa_Tenda_App.pdf).
+
 Pengujian dapat dilakukan dengan dua cara: pengujian otomatis melalui terminal dan pengujian manual langsung di HP Android.
 
 ## A. Pengujian otomatis
@@ -130,15 +132,15 @@ Hasil yang diharapkan:
 
 - `dart format`: tidak ada error format.
 - `flutter analyze`: `No issues found!`.
-- `flutter test`: seluruh test lulus (`+122: All tests passed!` pada versi terakhir).
+- `flutter test`: seluruh test lulus (`+129: All tests passed!` pada versi terakhir).
 
 Cakupan test otomatis:
 
 | Area | Lokasi test | Cakupan utama |
 |---|---|---|
 | Database & model | `test/core/`, `test/shared/` | Schema 7 tabel, foreign key, constraint, rollback, persistence |
-| Inventaris | `test/features/inventory/` | INV-01..07, stok, movement, arsip, widget form/detail |
-| Pelanggan | `test/features/customers/` | CUS-01..04, validasi, arsip, widget form/detail |
+| Inventaris | `test/features/inventory/` | INV-01..09, stok, movement, arsip, hapus permanen, widget form/detail |
+| Pelanggan | `test/features/customers/` | CUS-01..06, validasi, arsip, hapus permanen, widget form/detail |
 | Booking | `test/features/bookings/` | BKG-01..16, contoh dosen, multi-item, transaksi, widget ketik jumlah, hapus cancelled |
 | Pengembalian | `test/features/returns/` | RET-01..11, denda snapshot, rollback, konflik stok, widget form |
 | Laporan | `test/features/reports/` | REP-01..10, filter inklusif, series, barang terlaris, widget grafik |
@@ -172,8 +174,9 @@ flutter test test/widget_test.dart
 4. Buka detail `Kursi Uji` → **Sesuaikan Stok** `+20` → stok menjadi 320 → sesuaikan `-20` → kembali 300. Pastikan riwayat pergerakan stok mencatat keduanya.
 5. Cek **Ketersediaan Stok per Tanggal** → tersedia 300, disewa 0.
 6. Coba tambah barang dengan harga/stok negatif → harus ditolak dengan pesan validasi.
+7. Buka detail barang tanpa riwayat booking → **Hapus Barang** → **Hapus Permanen** → barang hilang permanen. Barang yang sudah dipakai booking akan ditolak dan harus diarsipkan.
 
-**Hasil yang diharapkan:** barang tersimpan, stok dan movement benar, ketersediaan per tanggal tampil.
+**Hasil yang diharapkan:** barang tersimpan, stok dan movement benar, ketersediaan per tanggal tampil, delete permanen bekerja sesuai perlindungan riwayat booking.
 
 ### Skenario 2 — Pelanggan
 
@@ -181,8 +184,9 @@ flutter test test/widget_test.dart
 2. Tambah `Nadia Putri` dengan nomor `081234567890`.
 3. Coba simpan nama kosong → harus ditolak.
 4. Buka detail pelanggan → bagian **Riwayat Penyewaan** tampil.
+5. Pelanggan tanpa riwayat booking dapat dihapus permanen melalui **Hapus Pelanggan** → **Hapus Permanen**. Pelanggan yang memiliki booking akan ditolak dan harus diarsipkan.
 
-**Hasil yang diharapkan:** pelanggan tersimpan, validasi berjalan, riwayat tampil.
+**Hasil yang diharapkan:** pelanggan tersimpan, validasi berjalan, riwayat tampil, delete permanen bekerja sesuai perlindungan riwayat booking.
 
 ### Skenario 3 — Booking 2 hari (kasus dosen)
 

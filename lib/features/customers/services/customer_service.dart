@@ -163,6 +163,41 @@ class CustomerService {
     return updated;
   }
 
+  /// Menghapus permanen pelanggan yang belum memiliki riwayat booking.
+  ///
+  /// Pelanggan dengan booking harus diarsipkan agar data historis dan laporan
+  /// tetap utuh.
+  Future<void> deleteCustomer(int id) async {
+    return _database.transaction((txn) async {
+      final rows = await txn.query(
+        'customers',
+        columns: <String>['id'],
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+        limit: 1,
+      );
+      if (rows.isEmpty) {
+        throw const CustomerValidationException('Pelanggan tidak ditemukan.');
+      }
+
+      final bookingRows = await txn.query(
+        'bookings',
+        columns: <String>['id'],
+        where: 'customer_id = ?',
+        whereArgs: <Object?>[id],
+        limit: 1,
+      );
+      if (bookingRows.isNotEmpty) {
+        throw const CustomerValidationException(
+          'Pelanggan tidak dapat dihapus permanen karena memiliki riwayat '
+          'booking. Gunakan Arsipkan agar riwayat tetap tersimpan.',
+        );
+      }
+
+      await txn.delete('customers', where: 'id = ?', whereArgs: <Object?>[id]);
+    });
+  }
+
   String _validateName(String name) {
     final normalized = name.trim();
     if (normalized.isEmpty) {
